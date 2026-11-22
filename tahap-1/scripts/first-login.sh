@@ -1,0 +1,12 @@
+#!/bin/bash
+echo "=================================================="
+echo "  Selamat Datang di SeraServer OS 1.0 (Web/File)  "
+echo "=================================================="
+echo "Status Layanan Utama:"
+systemctl is-active --quiet nginx && echo " - Web Server (Nginx)   : AKTIF" || echo " - Web Server (Nginx)   : NONAKTIF"
+systemctl is-active --quiet smbd  && echo " - File Server (Samba)  : AKTIF" || echo " - File Server (Samba)  : NONAKTIF"
+systemctl is-active --quiet vsftpd && echo " - FTP Server (vsftpd)  : AKTIF" || echo " - FTP Server (vsftpd)  : NONAKTIF"
+systemctl is-active --quiet ssh   && echo " - Remote Access (SSH)  : AKTIF" || echo " - Remote Access (SSH)  : NONAKTIF"
+echo "--------------------------------------------------"
+echo "Alamat IP Server: $(hostname -I)"
+echo "=================================================="

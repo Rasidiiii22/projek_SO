@@ -1,0 +1,10 @@
+nginx
+samba
+vsftpd
+openssh-server
+ufw
+fail2ban
+htop
+net-tools
+curl
+tree

@@ -1,0 +1,8 @@
+PRETTY_NAME="SeraServer (Cubic 2026-11-22 11:16)"
+NAME="SeraServer OS"
+VERSION_ID="1.0"
+VERSION="1.0 (Jammy)"
+VERSION_CODENAME=jammy
+ID=seraserver
+ID_LIKE=ubuntu debian
+HOME_URL="https://seraserver.local"
