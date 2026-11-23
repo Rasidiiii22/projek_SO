@@ -6,9 +6,16 @@ Repository ini berisi seluruh konfigurasi sistem, skrip otomatisasi *build*, ase
 * **Topik Proyek:** Topik 2 — Distro Server Web/File
 * **Nama Distro:** SeraServer OS 1.0
 * **Anggota Kelompok:**
-  1. [Nama Lengkap] — [NIM]
-  2. [Nama Lengkap] — [NIM]
-  3. [Nama Lengkap] — [NIM]
+1. [Rasidi] — [251011087]
+2. [Ahmad Muzakky] — [251011036]
+3. [A. Alissia Safitri] — [251011078]
+4. [Naufal Gahral Ahdian] — [251011093]
+5. [Muh. Quranta Drajad Untara] — [251011096]
+6. [Imel] — [251011073]
+7. [Khairul Ikmal] — [251011026]
+8. [Andi Ahmad Arfan] — [251011033]
+9. [Andika Yusuf Maulana] — [251011104]
+10. [Alim Wahidin Dwiputra] — [251011118]
 
 ---
 
