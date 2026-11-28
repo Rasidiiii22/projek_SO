@@ -65,7 +65,6 @@ Pada **Tahap 1**, distribusi dibangun menggunakan metode *remastering* berbasis 
 
 ## KONFIGURASI & SKRIP (PEMBAGIAN KONTRIBUSI ANGGOTA)
 
-## KONFIGURASI & SKRIP (DIURUTKAN DARI TUGAS TERBERAT KE TERINGAN)
 
 ### 1. (RASIDI — 251011087)
 - `tahap-1/scripts/build-cubic.sh`
