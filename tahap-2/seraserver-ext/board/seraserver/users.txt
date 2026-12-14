@@ -1,0 +1,1 @@
+admin-sera -1 admin-sera -1 =seraserver /home/admin-sera /bin/sh - Administrator SeraServer

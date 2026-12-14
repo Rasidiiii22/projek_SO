@@ -1,0 +1,10 @@
+[Unit]
+Description=Layanan Inisialisasi SeraServer OS (Token: KEL02-SERA-2026)
+After=network.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/seraserver-init.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

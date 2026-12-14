@@ -1,0 +1,6 @@
+config BR2_PACKAGE_SERASERVER_RINGBUF
+	bool "seraserver-ringbuf (Driver Kernel B3 Character Device Ring Buffer)"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Modul kernel character device /dev/seraserver (ring buffer log)
+	  dan utilitas pengujian user-space untuk SeraServer OS ARM64.
