@@ -267,8 +267,114 @@ DISTRIB_DESCRIPTION="SeraServer OS 1.0"
 **Keterangan:** Mengonfigurasi informasi rilis distribusi pada standar *Linux Standard Base* (LSB).
 
 
-## Rencana Target Tahap 2 (ARM64 & Modifikasi Kernel)
-* **Use Case:** Server web/file ringan
-* **Arsitektur:** ARM64 (`aarch64`)
+---
+
+## Ringkasan Tahap 2 (Buildroot Cross-Compilation — ARM64 & Driver Kernel B3)
+
+Pada **Tahap 2**, sistem operasi dibangun dari kode sumber menggunakan **Buildroot (2024.02.11)** untuk arsitektur target **ARM64 (`aarch64`)** yang dijalankan di atas emulator **QEMU (`virt`)**. Sistem menggunakan **`systemd`** sebagai *init system*, dilengkapi paket layanan **Server Web/File**, *RootFS overlay* kustom, serta pengembangan modul driver kernel Linux karakter (**Bagian B3: Character Device Ring Buffer Log**) yang diakses melalui `/dev/seraserver`.
+
+### Spesifikasi Sistem Tahap 2
+* **Base Builder:** Buildroot 2024.02.11 (`qemu_aarch64_virt_defconfig`)
+* **Arsitektur Target:** ARM64 (`aarch64` / Cortex-A53)
+* **Kernel Linux:** Linux 6.1.44 (`Image`)
 * **Sistem Init:** `systemd`
-* **Modifikasi Kernel:** B3 (*Character Device Ring Buffer Log*)
+* **Token Unik Kelompok:** `KEL02-SERA-2026`
+* **Paket Layanan Server:** `nginx` (Web Server), `vsftpd` (FTP Server), `openssh` (SSH Server), `htop` (Monitoring)
+* **Modifikasi Kernel (B3):** Modul driver karakter `seraserver_ringbuf.ko` (`/dev/seraserver`) + utilitas uji *user-space* `/usr/bin/uji_ringbuf`
+
+### Struktur Direktori `tahap-2/`
+
+```text
+tahap-2/
+├── packages-built.txt                      # Daftar paket hasil kompilasi Buildroot
+├── configs/
+│   ├── buildroot.config                    # Konfigurasi lengkap Buildroot (.config)
+│   ├── linux-arm64.config                  # Konfigurasi kernel Linux 6.1.44 ARM64
+│   ├── seraserver_fragment.config          # Fragmen kustomisasi systemd, paket server, & B3
+│   └── users.txt                           # Tabel akun non-root (admin-sera)
+├── scripts/
+│   └── run.sh                              # Skrip peluncur emulator QEMU ARM64
+└── seraserver-ext/                         # Direktori BR2_EXTERNAL SeraServer OS
+    ├── external.desc
+    ├── external.mk
+    ├── Config.in
+    ├── board/seraserver/rootfs-overlay/
+    │   ├── etc/hostname                    # Identitas hostname (seraserver)
+    │   ├── etc/issue                       # Banner login memuat token unik kelompok
+    │   ├── etc/systemd/system/
+    │   │   └── seraserver-boot.service     # Unit layanan systemd otomatis saat boot
+    │   └── usr/local/bin/
+    │       └── seraserver-init.sh          # Skrip inisialisasi direktori & halaman web
+    └── package/seraserver-ringbuf/
+        ├── Config.in
+        ├── Makefile
+        ├── seraserver-ringbuf.mk           # Integrasi kompilasi modul kernel & CLI ke Buildroot
+        ├── seraserver_ringbuf.c            # Kode sumber driver karakter B3 (/dev/seraserver)
+        └── uji_ringbuf.c                   # Program uji user-space (open, write, read, release)
+```
+
+### Cara Menjalankan & Menguji di QEMU
+```bash
+# 1. Jalankan emulator QEMU ARM64 menggunakan skrip run.sh
+./tahap-2/scripts/run.sh
+
+# 2. Login sebagai root (tanpa password) atau admin-sera (password: seraserver)
+# 3. Uji modul driver kernel B3 & perangkat karakter /dev/seraserver
+modprobe seraserver_ringbuf
+uji_ringbuf
+dmesg | tail -n 10
+```
+
+---
+
+## KONFIGURASI & KODE TAHAP 2 (PEMBAGIAN KONTRIBUSI ANGGOTA)
+
+### 1. (RASIDI — 251011087) [Tingkat: Sangat Tinggi — Driver Kernel C Character Device Ring Buffer B3]
+- `tahap-2/seraserver-ext/package/seraserver-ringbuf/seraserver_ringbuf.c`
+  + Target di sistem: Modul kernel `/lib/modules/6.1.44/updates/seraserver_ringbuf.ko` & perangkat karakter `/dev/seraserver`
+  + **Keterangan:** Mengimplementasikan driver karakter Linux berkapasitas 1024-byte dengan struktur *circular ring buffer*, sinkronisasi `mutex`, serta operasi sistem berkas `open`, `read`, `write`, dan `release` yang mencantumkan token unik `KEL02-SERA-2026`.
+
+### 2. (AHMAD MUZAKKY — 251011036) [Tingkat: Tinggi — Program Pengujian User-Space B3]
+- `tahap-2/seraserver-ext/package/seraserver-ringbuf/uji_ringbuf.c`
+  + Target di sistem: `/usr/bin/uji_ringbuf`
+  + **Keterangan:** Membangun program pengujian ruang pengguna (*user-space*) berbahasa C menggunakan *system call* `open()`, `write()`, `read()`, dan `close()` untuk memverifikasi baca/tulis log ke `/dev/seraserver`.
+
+### 3. (A. ALISSIA SAFITRI — 251011078) [Tingkat: Tinggi — Integrasi Paket Eksternal & Modul Kernel Buildroot]
+- `tahap-2/seraserver-ext/package/seraserver-ringbuf/seraserver-ringbuf.mk` & `Makefile`
+  + Target di sistem: Sistem *build* `BR2_EXTERNAL_SERASERVER_PATH`
+  + **Keterangan:** Menghubungkan kompilasi modul kernel luar pohon (*out-of-tree*) `$(eval $(kernel-module))` dan kompilasi silang utilitas `uji_ringbuf` ke dalam alur *build* Buildroot ARM64.
+
+### 4. (NAUFAL GAHRAL AHDIAN — 251011093) [Tingkat: Menengah-Tinggi — Fragmen Konfigurasi Buildroot & Paket Server]
+- `tahap-2/configs/seraserver_fragment.config`
+  + Target di sistem: `.config` Buildroot (`qemu_aarch64_virt_defconfig`)
+  + **Keterangan:** Mengonfigurasi pemilihan *init system* `systemd` (`BR2_INIT_SYSTEMD=y`), paket layanan server (`nginx`, `vsftpd`, `openssh`), *RootFS overlay*, serta aktivasi paket driver kernel B3.
+
+### 5. (MUH. QURANTA DRAJAD UNTARA — 251011096) [Tingkat: Menengah-Tinggi — Skrip Eksekusi & Jaringan QEMU ARM64]
+- `tahap-2/scripts/run.sh`
+  + Target eksekusi: Host Ubuntu (`qemu-system-aarch64`)
+  + **Keterangan:** Menyusun skrip peluncur emulator QEMU arsitektur `virt` (Cortex-A53, 2 vCPU, RAM 1024 MB) lengkap dengan *port forwarding* jaringan (SSH `2222->22` dan HTTP `8080->80`) serta pemasangan citra *disk* `rootfs.ext4`.
+
+### 6. (IMEL — 251011073) [Tingkat: Menengah — Unit Layanan Otomatis Systemd]
+- `tahap-2/seraserver-ext/board/seraserver/rootfs-overlay/etc/systemd/system/seraserver-boot.service`
+  + Target di sistem: `/etc/systemd/system/seraserver-boot.service`
+  + **Keterangan:** Mendefinisikan unit layanan `systemd` bertipe `oneshot` yang aktif otomatis pada target `multi-user.target` saat sistem *booting*.
+
+### 7. (KHAIRUL IKMAL — 251011026) [Tingkat: Menengah — Skrip Inisialisasi Layanan Server]
+- `tahap-2/seraserver-ext/board/seraserver/rootfs-overlay/usr/local/bin/seraserver-init.sh`
+  + Target di sistem: `/usr/local/bin/seraserver-init.sh`
+  + **Keterangan:** Skrip eksekusi awal yang mencatat log ke `/dev/kmsg`, menyiapkan direktori *web root* (`/var/www/html`) beserta halaman indeks `nginx`, dan direktori FTP (`/srv/ftp`).
+
+### 8. (ANDI AHMAD ARFAN — 251011033) [Tingkat: Dasar-Menengah — Tabel Pengguna Non-Root Buildroot]
+- `tahap-2/configs/users.txt`
+  + Target di sistem: `/etc/passwd` & `/etc/shadow` pada RootFS target
+  + **Keterangan:** Mendaftarkan pengguna administrator non-root `admin-sera` beserta direktori *home* `/home/admin-sera` saat pembuatan *RootFS*.
+
+### 9. (ANDIKA YUSUF MAULANA — 251011104) [Tingkat: Dasar — Banner Login & Token Unik Kelompok]
+- `tahap-2/seraserver-ext/board/seraserver/rootfs-overlay/etc/issue`
+  + Target di sistem: `/etc/issue`
+  + **Keterangan:** Mengatur tampilan *banner* antarmuka konsol sebelum *login* yang menampilkan identitas **SeraServer OS 2.0 (ARM64)** dan token unik kelompok **`KEL02-SERA-2026`**.
+
+### 10. (ALIM WAHIDIN DWIPUTRA — 251011118) [Tingkat: Dasar — Definisi Struktur BR2_EXTERNAL & Hostname]
+- `tahap-2/seraserver-ext/external.desc`, `Config.in`, `external.mk`, & `etc/hostname`
+  + Target di sistem: Direktori ekstensi Buildroot & `/etc/hostname`
+  + **Keterangan:** Mendefinisikan metadata pohon ekstensi eksternal `SERASERVER` pada Buildroot serta menetapkan nama *host* sistem menjadi `seraserver`.
